@@ -39,16 +39,22 @@ def check_updates() -> CheckResult:
         return CheckResult(error=str(exc))
 
 
-def run_updates() -> UpdateResult:
-    """Run `flatpak update -y` and return a result indicating success or failure."""
+def run_updates(on_output=lambda line: None) -> UpdateResult:
+    """Run `flatpak update -y`, passing each line of output to `on_output`."""
     try:
-        result = subprocess.run(
+        with subprocess.Popen(
             ["flatpak", "update", "-y"],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
-        )
-        if result.returncode != 0:
-            msg = result.stderr.strip() or "flatpak update exited with non-zero status"
+        ) as proc:
+            lines = []
+            for line in proc.stdout:
+                lines.append(line)
+                on_output(line)
+
+        if proc.returncode != 0:
+            msg = "".join(lines).strip() or "flatpak update exited with non-zero status"
             return UpdateResult(error=msg)
 
         return UpdateResult()
