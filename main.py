@@ -14,6 +14,7 @@ from flatpak_indicator.notifications import (
     notify_update_failed,
     notify_updates_available,
 )
+from flatpak_indicator.output_window import OutputWindow
 from flatpak_indicator.tray import TrayIcon
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -33,6 +34,7 @@ class AppState:
 class App:
     def __init__(self):
         self.state = AppState()
+        self.output_window = OutputWindow()
         self.tray = TrayIcon(
             on_check=self.start_check,
             on_update=self.start_update,
@@ -79,10 +81,13 @@ class App:
         self.state.updating = True
         self.tray.refresh(self.state)
         log.info("Running flatpak update...")
+        self.output_window.start()
         threading.Thread(target=self._update_worker, daemon=True).start()
 
     def _update_worker(self):
-        result = run_updates()
+        result = run_updates(
+            on_output=lambda line: GLib.idle_add(self.output_window.append, line)
+        )
         GLib.idle_add(self._on_update_done, result)
 
     def _on_update_done(self, result):

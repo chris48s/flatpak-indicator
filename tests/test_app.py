@@ -12,12 +12,13 @@ PATCH_NOTIFY_AVAILABLE = "main.notify_updates_available"
 PATCH_NOTIFY_COMPLETE = "main.notify_update_complete"
 PATCH_NOTIFY_FAILED = "main.notify_update_failed"
 PATCH_TRAY = "main.TrayIcon"
+PATCH_WINDOW = "main.OutputWindow"
 
 
 @pytest.fixture()
 def app():
     """Return an App instance with TrayIcon mocked out."""
-    with patch(PATCH_TRAY):
+    with patch(PATCH_TRAY), patch(PATCH_WINDOW):
         instance = App()
     # Reset the tray mock so call counts start clean for each test.
     instance.tray.reset_mock()
@@ -103,6 +104,7 @@ class TestAppUpdateCycle:
 
         mock_notify.assert_called_once()
         assert app.state.updating is False
+        app.output_window.start.assert_called_once()
 
     def test_update_error_notifies_failed(self, app):
         with patch(PATCH_RUN, return_value=UpdateResult(error="fail")):
