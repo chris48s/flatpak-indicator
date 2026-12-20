@@ -42,6 +42,14 @@ class TrayIcon:
 
         self._menu = Gtk.Menu()
 
+        # Not every tray host displays tooltips (e.g. the MATE indicator applet
+        # drops the title), so the status is also shown as a menu header.
+        self._item_status = Gtk.MenuItem(label="Checking for updates...")
+        self._item_status.set_sensitive(False)
+        self._menu.append(self._item_status)
+
+        self._menu.append(Gtk.SeparatorMenuItem())
+
         self._item_check = Gtk.MenuItem(label="Check for Updates")
         self._item_check.connect("activate", lambda _: self._on_check())
         self._menu.append(self._item_check)
@@ -75,10 +83,11 @@ class TrayIcon:
             tooltip = f"Flatpak: {state.update_count} update(s) available"
         else:
             icon_key = "up-to-date"
-            tooltip = "Flatpaks Up to date"
+            tooltip = "Flatpaks up to date"
 
         self._indicator.set_icon_full(_ICON_NAMES[icon_key], tooltip)
         self._indicator.set_title(tooltip)
+        self._item_status.set_label(tooltip)
 
         # Menu sensitivity:
         # - "Check for Updates" disabled while a check is already running
