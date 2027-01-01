@@ -3,9 +3,7 @@ from unittest.mock import patch
 
 from flatpak_indicator.flatpak_runner import (
     CheckResult,
-    UpdateResult,
     check_updates,
-    run_updates,
 )
 
 
@@ -56,35 +54,3 @@ class TestCheckUpdates:
         with patch("subprocess.run", side_effect=RuntimeError("boom")):
             result = check_updates()
         assert result == CheckResult(count=0, error="boom")
-
-
-class TestRunUpdates:
-    def test_success(self):
-        with patch("subprocess.run", return_value=make_proc(returncode=0)):
-            result = run_updates()
-        assert result == UpdateResult(error=None)
-
-    def test_nonzero_returncode_uses_stderr(self):
-        with patch(
-            "subprocess.run",
-            return_value=make_proc(returncode=1, stderr="update failed"),
-        ):
-            result = run_updates()
-        assert result == UpdateResult(error="update failed")
-
-    def test_nonzero_returncode_empty_stderr_fallback(self):
-        with patch("subprocess.run", return_value=make_proc(returncode=1, stderr="")):
-            result = run_updates()
-        assert result == UpdateResult(
-            error="flatpak update exited with non-zero status"
-        )
-
-    def test_file_not_found(self):
-        with patch("subprocess.run", side_effect=FileNotFoundError):
-            result = run_updates()
-        assert result == UpdateResult(error="flatpak executable not found")
-
-    def test_generic_exception(self):
-        with patch("subprocess.run", side_effect=RuntimeError("boom")):
-            result = run_updates()
-        assert result == UpdateResult(error="boom")

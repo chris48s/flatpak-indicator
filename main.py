@@ -8,12 +8,13 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
 
-from flatpak_indicator.flatpak_runner import check_updates, run_updates
+from flatpak_indicator.flatpak_runner import UPDATE_COMMAND, check_updates
 from flatpak_indicator.notifications import (
     notify_update_complete,
     notify_update_failed,
     notify_updates_available,
 )
+from flatpak_indicator.output_window import OutputWindow
 from flatpak_indicator.tray import TrayIcon
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -33,6 +34,7 @@ class AppState:
 class App:
     def __init__(self):
         self.state = AppState()
+        self.output_window = OutputWindow()
         self.tray = TrayIcon(
             on_check=self.start_check,
             on_update=self.start_update,
@@ -79,18 +81,14 @@ class App:
         self.state.updating = True
         self.tray.refresh(self.state)
         log.info("Running flatpak update...")
-        threading.Thread(target=self._update_worker, daemon=True).start()
+        self.output_window.run(UPDATE_COMMAND, self._on_update_done)
 
-    def _update_worker(self):
-        result = run_updates()
-        GLib.idle_add(self._on_update_done, result)
-
-    def _on_update_done(self, result):
+    def _on_update_done(self, error):
         self.state.updating = False
 
-        if result.error:
-            self.state.last_error = result.error
-            log.error("Update failed: %s", result.error)
+        if error:
+            self.state.last_error = error
+            log.error("Update failed: %s", error)
             notify_update_failed()
         else:
             self.state.last_error = None
@@ -99,7 +97,6 @@ class App:
 
         self.tray.refresh(self.state)
         self.start_check()
-        return False
 
     # run
 
